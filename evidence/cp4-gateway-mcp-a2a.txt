@@ -1,0 +1,75 @@
+== CP4 · Gateway, MCP, A2A  (2026-12-15T14:38:39Z)
+-- tools/list trực tiếp từng MCP server
+   :28112 -> describe_dataset,read_crm,read_erp,query_gold,get_lineage
+   :28113 -> search_documents,get_document
+   :28114 -> create_credit_request
+[PASS] đủ 8 công cụ (describe_dataset read_crm read_erp query_gold get_lineage search_documents get_document create_credit_request)
+-- JWT: chỉ nhận HS256 đúng secret, đúng issuer, còn hạn, vai trò hợp lệ
+/usr/local/lib/python3.12/site-packages/jwt/api_jwt.py:149: InsecureKeyLengthWarning: The HMAC key is 23 bytes long, which is below the minimum recommended length of 32 bytes for SHA256. See RFC 7518 Section 3.2.
+  return self._jws.encode(
+   không token -> Error executing tool read_crm: 401 Unauthorized: thiếu JWT người dùng (Authorization: Bea
+[PASS] từ chối token: không token
+   sai secret -> Error executing tool read_crm: 401 Unauthorized: JWT không hợp lệ (InvalidSignatureError)
+[PASS] từ chối token: sai secret
+   alg=none -> Error executing tool read_crm: 401 Unauthorized: JWT không hợp lệ (InvalidAlgorithmError)
+[PASS] từ chối token: alg=none
+   hết hạn -> Error executing tool read_crm: 401 Unauthorized: JWT không hợp lệ (ExpiredSignatureError)
+[PASS] từ chối token: hết hạn
+   vai trò lạ -> Error executing tool read_crm: 401 Unauthorized: JWT không hợp lệ (InvalidTokenError)
+[PASS] từ chối token: vai trò lạ
+-- Ma trận quyền (MCP trực tiếp)
+   viewer read_crm -> ok 
+[PASS] viewer gọi read_crm -> ok
+   viewer read_erp -> 403 (Error executing tool read_erp: 403 Forbidden: vai trò 'viewer' không được )
+[PASS] viewer gọi read_erp -> 403
+   viewer create_credit_request -> 403 (Error executing tool create_credit_request: 403 Forbidden: vai trò 'viewer' kh�)
+[PASS] viewer gọi create_credit_request -> 403
+   analyst read_erp -> ok 
+[PASS] analyst gọi read_erp -> ok
+   research read_crm -> 403 (Error executing tool read_crm: 403 Forbidden: vai trò 'research' không đượ)
+[PASS] research gọi read_crm -> 403
+   research search_documents -> ok 
+[PASS] research gọi search_documents -> ok
+[PASS] viewer KHÔNG tạo được dòng ERP (key viewer-try-0001)
+-- Qua LiteLLM /mcp (một endpoint, JWT chuyển tiếp bằng x-mcp-<server>-authorization)
+   tools: mcp_actions-create_credit_request mcp_data-describe_dataset mcp_data-get_lineage mcp_data-query_gold mcp_data-read_crm mcp_data-read_erp mcp_knowledge-get_document mcp_knowledge-search_documents
+[PASS] gateway liệt kê đủ 8 công cụ của 3 server
+   viewer -> Error executing tool read_erp: 403 Forbidden: vai trò 'viewer' không được dùng côn
+   analyst -> isError=false
+[PASS] qua gateway: viewer read_erp bị MCP server từ chối 403
+[PASS] qua gateway: analyst read_erp được
+[PASS] gateway từ chối key LiteLLM sai
+-- create_credit_request: idempotent + kiểm tham số
+   lần 1: {"request_id":"R-808665631","status":"submitted","created":true,"idempotent_replay":false}
+   lần 2: {"request_id":"R-808665631","status":"submitted","created":false,"idempotent_replay":true,"same_payload":true}
+   ERP: 1 dòng với key này: R-808665631 submitted by analyst.test
+[PASS] lần 1 created, lần 2 replay, cùng mã R-<số>
+[PASS] đúng 1 dòng trong ERP, status submitted
+   vượt 5 tỷ -> Error executing tool create_credit_request: requested_vnd phải > 0 và <= 5.000.000.000 
+[PASS] từ chối tham số: vượt 5 tỷ
+   số tiền âm -> Error executing tool create_credit_request: requested_vnd phải > 0 và <= 5.000.000.000 
+[PASS] từ chối tham số: số tiền âm
+   key quá ngắn -> Error executing tool create_credit_request: idempotency_key phải dài 8..80 ký tự
+[PASS] từ chối tham số: key quá ngắn
+   khách không tồn tại -> Error executing tool create_credit_request: khách hàng C-999999 không tồn tại
+[PASS] từ chối tham số: khách không tồn tại
+[PASS] không có dòng ERP nào từ các lời gọi sai
+   đã xóa dòng thử verify-cp4-1797345531
+-- mcp-data / mcp-knowledge trả dữ liệu thật
+   query_gold C-1001 -> {"credit_vnd":1100000000,"confirmed_total_vnd":783000000,"gold_version":10} ; /publication gold_version=10
+[PASS] query_gold kèm đúng gold_version đã công bố
+   get_document DOC-CREDIT-06 (min_role analyst): viewer -> Error executing tool get_document: không tìm thấy DOC-CREDIT-06 (hoặc vai  | analyst -> Chấm điểm rủi ro tín dụng nội bộ
+[PASS] viewer không lấy được tài liệu analyst
+[PASS] analyst lấy được tài liệu analyst
+-- A2A research-agent
+   agent card (không token): HTTP 200 {"name":"vin-day28-research-agent","url":"http://research-agent:8000/","skills":["policy-research"]}
+[PASS] agent card công khai
+[PASS] gửi tác vụ không token -> 401
+[PASS] gửi tác vụ token sai -> 401
+   trạng thái: completed ; sources: DOC-CREDIT-02,DOC-CREDIT-01,DOC-CREDIT-07,DOC-ORDER-05
+   answer: Trần hạn mức tín dụng tối đa áp dụng theo từng phân khúc khách hàng như sau: khách hàng SME tối đa 400.000.000 VND (400 triệu đồng) [DOC-CREDIT-02]. Khách hàng mid-market có trần hạn mức tín dụng tối đa là 2.000.000.000 VND (2 tỷ đồng) [DOC-CREDIT
+[PASS] tác vụ completed có artifact answer + sources
+[PASS] câu trả lời có đúng 3 trần (400 triệu / 2 tỷ / 10 tỷ) và trích [DOC-...]
+[PASS] A2A không tạo yêu cầu hạn mức nào
+-- Ghi chú: kiểm 'viewer read_erp bị từ chối ở backend (agent-api)' thuộc CP5
+== CP4: 0 mục rớt

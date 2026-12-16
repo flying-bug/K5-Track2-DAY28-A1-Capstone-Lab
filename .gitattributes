@@ -1,0 +1,6 @@
+# Script chạy trong container Linux: luôn LF, kể cả khi clone trên Windows
+*.sh text eol=lf
+*.sql text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+Makefile text eol=lf

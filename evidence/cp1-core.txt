@@ -1,0 +1,42 @@
+== CP1 · Core  (2026-12-15T09:54:42Z)
+-- Postgres
+/var/run/postgresql:5432 - accepting connections
+[PASS] pg_isready
+[PASS] wal_level = logical
+[PASS] extension vector có trong \dx
+   databases: agent,airflow,capstone,langfuse,litellm,postgres
+   roles:     agent_app,agent_state,airflow,cdc(repl),ingest,langfuse,litellm
+   tables:    serving.account_features,erp.credit_requests,crm.accounts,erp.orders
+[PASS] đủ 5 DB (capstone, airflow, litellm, langfuse, agent)
+[PASS] publication day28_publication có 3 bảng
+[PASS] agent_app KHÔNG được UPDATE erp.credit_requests
+[PASS] agent_app được INSERT erp.credit_requests
+-- MinIO
+   buckets: artifacts lake langfuse 
+[PASS] đủ 3 bucket lake, artifacts, langfuse
+-- Qdrant
+   không api-key -> 401 ; có api-key -> 200
+[PASS] Qdrant từ chối khi thiếu api-key (401)
+[PASS] Qdrant nhận api-key đúng (200)
+-- LiteLLM
+[PASS] /health/liveliness OK
+   key sai -> 401
+[PASS] key sai -> 401
+   chat alias llm (model thật: llm) -> Hà Nội
+[PASS] chat qua alias llm trả lời được
+   embed -> 384 chiều
+[PASS] POST /v1/embeddings model embed trả vector 384 chiều
+   chờ LiteLLM ghi spend log (tối đa 120s)...
+   spend logs embed của key pipeline: 2 dòng
+[PASS] embedding được ghi spend
+   key agent-api: spend=0.0 max_budget=1.0 models=llm,embed
+   key pipeline: spend=0.0 max_budget=0.1 models=embed
+   /metrics/ có 308 dòng litellm_*
+[PASS] /metrics/ có chuỗi litellm_*
+-- Cổng publish (phải chỉ 127.0.0.1)
+litellm: 127.0.0.1:28108->4000/tcp
+minio: 127.0.0.1:28103->9000/tcp, 127.0.0.1:28104->9001/tcp
+postgres: 5432/tcp
+qdrant: 127.0.0.1:28107->6333/tcp
+[PASS] không có cổng bind 0.0.0.0
+== CP1: 0 mục rớt

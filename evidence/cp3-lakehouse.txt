@@ -1,0 +1,55 @@
+== CP3 · Lakehouse + Airflow  (2026-12-15T14:06:45Z)
+-- Dịch vụ và DAG
+[PASS] pipeline /health
+[PASS] pipeline từ chối khi thiếu token (401)
+   Airflow DAGs: documents_qdrant(paused=false) lakehouse_cdc(paused=false)
+[PASS] có 2 DAG lakehouse_cdc, documents_qdrant đang bật
+   chờ Gold được công bố lần đầu (tối đa 300 s)...
+   publication: {"gold_version":6,"published_at":"2026-12-15T14:06:06.026984+00:00","accounts":200,"cdc_delay_seconds":46.577}
+[PASS] đã có Gold công bố
+   bảng Delta: "bronze/cdc=v9/2515 quarantine/cdc=vnull/null silver/accounts=v17/200 silver/orders=v17/2000 silver/credit_requests=v17/300 gold/account_facts=v6/200 gold/region_summary=v6/8 bronze/documents=v0/43 silver/documents=v1/43"
+   lineage: 198 sự kiện gần nhất, loại: COMPLETE,FAIL,START; ví dụ: {"job":"pipeline.gold","run":"4a50df6a-e12c-50f8-a27b-a967b024d8ab","rowCount":200}
+[PASS] lineage OpenLineage có START và COMPLETE
+-- Tài liệu -> Qdrant (kích hoạt DAG documents_qdrant)
+   lượt verify_1797343607: success; tasks: docs_bronze=success docs_contract=success docs_embed=success docs_silver=success
+   Qdrant docs: 43 point; nguồn: 43 tài liệu
+[PASS] Qdrant collection docs đủ tài liệu
+-- (1) Sửa nguồn -> gold_version tăng và /facts đổi
+   C-1001: credit_vnd 1100000000 -> 1090000000 ; gold_version trước: 6 ; /facts trước: {"credit_vnd":1100000000,"gold_version":6}
+   sau 11s: gold_version 6 -> 7 ; /facts: {"credit_vnd":1090000000,"gold_version":7} ; serving: 1090000000 @v7
+[PASS] gold_version tăng
+[PASS] /facts/C-1001 đổi theo nguồn trong <= 180 s
+[PASS] serving.account_features khớp Gold
+-- (2) Vượt trần phân khúc -> contract chặn, Gold không đổi, có quarantine; sửa lại -> xanh
+   C-1004 (sme, trần 400 triệu): credit_vnd 230000000 -> 450000000 ; gold_version trước: 7
+   lượt DAG scheduled__2026-12-15T14:07:00+00:00: bronze_to_silver=success cdc_to_bronze=success contract_check=failed publish=upstream_failed silver_to_gold=upstream_failed
+[PASS] contract_check = failed
+[PASS] silver_to_gold = upstream_failed
+[PASS] contract_check không retry (try_number = 1)
+[PASS] Gold KHÔNG đổi (gold_version giữ 7, /facts vẫn 230000000)
+   quarantine mới nhất: {"failed":[{"check":"accounts_credit_within_segment_cap","violations":1,"sample":{"id":"C-1004","segment":"sme","credit_vnd":450000000}}]}
+[PASS] có bản ghi quarantine chứa C-1004
+   sau khi sửa, lượt scheduled__2026-12-15T14:08:00+00:00: bronze_to_silver=success cdc_to_bronze=success contract_check=success publish=success silver_to_gold=success
+[PASS] sửa nguồn -> DAG xanh tới publish
+[PASS] Gold công bố lại đúng giá trị (C-1004 = 230000000)
+-- (3) Thêm rồi xóa 1 khách -> xuất hiện rồi biến mất khỏi Gold
+   thêm C-1201 -> /facts: {"account_id":"C-1201","credit_vnd":100000000,"gold_version":8}
+[PASS] khách mới xuất hiện trong Gold
+   xóa C-1201 -> /facts: HTTP 404 "không có C-1201 trong Gold v9" ; serving: 0 dòng
+[PASS] khách bị xóa biến mất khỏi Gold (404)
+[PASS] khách bị xóa biến mất khỏi serving.account_features
+-- (4) Chạy lại bronze (replay từ offset 0) 2 lần -> số dòng không đổi, Gold không đổi
+   bronze rows trước: 2521 ; replay #1: {"rows":0,"bronze_rows":2521} ; replay #2: {"rows":0,"bronze_rows":2521} ; sau: 2521
+[PASS] replay 2 lần không thêm dòng
+   silver -> contract -> gold thủ công sau replay: {"changed":false,"gold_version":9}
+[PASS] Gold không đổi sau replay
+-- (5) Tìm kiếm ngữ nghĩa + lọc vai trò trong Qdrant
+   'Ai được phê duyệt hạn mức tín dụng?' (viewer): DOC-CREDIT-01(0.606) DOC-CREDIT-03(0.54) DOC-CREDIT-02(0.532)
+[PASS] kết quả đầu tiên là tài liệu tín dụng
+[PASS] tài liệu thẩm quyền phê duyệt DOC-CREDIT-03 nằm trong top 3
+   'chấm điểm rủi ro nội bộ' viewer: DOC-CREDIT-02(0.478) DOC-CREDIT-01(0.469) DOC-ORDER-04(0.403) | analyst: DOC-CREDIT-06(0.772) DOC-VENDOR-04(0.488) DOC-CREDIT-02(0.478)
+[PASS] viewer không thấy tài liệu min_role=analyst (lọc trong truy vấn Qdrant)
+[PASS] analyst thấy DOC-CREDIT-06
+-- Trả dữ liệu thử về như cũ
+   C-1001 -> credit_vnd=1100000000
+== CP3: 0 mục rớt

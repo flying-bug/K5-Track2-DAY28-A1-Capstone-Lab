@@ -1,0 +1,40 @@
+groups:
+  - name: day28-slo
+    rules:
+      # --- recording ---
+      - record: day28:agent_chats:1h
+        expr: sum(increase(day28_agent_chats_total[1h]))
+      - record: day28:agent_availability:ratio_1h
+        expr: sum(increase(day28_agent_chats_total{outcome!="error"}[1h])) / clamp_min(sum(increase(day28_agent_chats_total[1h])), 1)
+      - record: day28:agent_latency_p95:5m
+        expr: histogram_quantile(0.95, sum by (le) (rate(day28_agent_chat_seconds_bucket[5m])))
+      - record: day28:litellm_latency_p95:5m
+        expr: histogram_quantile(0.95, sum by (le) (rate(litellm_request_total_latency_metric_bucket[5m])))
+
+      # --- alert ---
+      - alert: AgentAvailabilityLow
+        expr: day28:agent_availability:ratio_1h < 0.99 and day28:agent_chats:1h >= 10
+        for: 5m
+        labels: { severity: page }
+        annotations: { summary: "Tỉ lệ chat thành công 1h < 99%" }
+      - alert: AgentLatencyHigh
+        expr: day28:agent_latency_p95:5m > 20 and sum(increase(day28_agent_chat_seconds_count[5m])) >= 5
+        for: 5m
+        labels: { severity: ticket }
+        annotations: { summary: "p95 thời gian chat > 20 s" }
+      - alert: PipelineStalled
+        # nhịp tim: Airflow gọi bronze mỗi phút kể cả khi không có sự kiện mới (ok, changed=false).
+        # Không dùng "thời gian từ lần publish cuối": hệ nhàn rỗi sẽ báo sai.
+        expr: (sum(increase(day28_pipeline_steps_total{step="bronze",outcome="ok"}[15m])) or vector(0)) == 0
+        for: 2m
+        labels: { severity: page }
+        annotations: { summary: "Bước bronze không chạy ok lần nào trong 15 phút" }
+      - alert: PipelineErrors
+        expr: sum by (step) (increase(day28_pipeline_steps_total{outcome=~"error|contract_failed|refused"}[10m])) > 0
+        labels: { severity: ticket }
+        annotations: { summary: "Bước {{ $labels.step }} lỗi/vi phạm contract trong 10 phút" }
+      - alert: ScrapeDown
+        expr: up == 0
+        for: 1m
+        labels: { severity: page }
+        annotations: { summary: "{{ $labels.job }} ({{ $labels.instance }}) không scrape được" }

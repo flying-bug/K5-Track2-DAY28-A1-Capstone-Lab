@@ -1,0 +1,40 @@
+# Data contract kiểu ODCS v3 cho Silver tài liệu chính sách (nạp vào Qdrant).
+apiVersion: v3.0.2
+kind: DataContract
+id: vin-day28-documents
+version: 1.0.0
+status: active
+name: Silver documents
+schema:
+  - name: documents
+    physicalName: silver/documents
+    quality:
+      - name: documents_not_empty
+        type: sql
+        query: SELECT 'empty' AS problem WHERE (SELECT count(*) FROM documents) = 0
+        mustBe: 0
+      - name: documents_id_format
+        description: id dạng DOC-<NHÓM>-<NN>
+        type: sql
+        query: SELECT id FROM documents WHERE id IS NULL OR NOT regexp_full_match(id, 'DOC-[A-Z]+-[0-9]{2}')
+        mustBe: 0
+      - name: documents_id_unique
+        type: sql
+        query: SELECT id, count(*) AS n FROM documents GROUP BY id HAVING count(*) > 1
+        mustBe: 0
+      - name: documents_title_content_not_blank
+        type: sql
+        query: >-
+          SELECT id FROM documents
+          WHERE title IS NULL OR trim(title) = '' OR content IS NULL OR trim(content) = ''
+        mustBe: 0
+      - name: documents_min_role_valid
+        type: sql
+        query: SELECT id, min_role FROM documents WHERE min_role IS NULL OR min_role NOT IN ('viewer', 'analyst', 'admin')
+        mustBe: 0
+      - name: documents_category_valid
+        type: sql
+        query: >-
+          SELECT id, category FROM documents
+          WHERE category IS NULL OR category NOT IN ('credit', 'order', 'data', 'ops', 'privacy', 'agent', 'vendor')
+        mustBe: 0

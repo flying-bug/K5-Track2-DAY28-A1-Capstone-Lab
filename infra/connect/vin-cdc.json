@@ -1,0 +1,21 @@
+{
+  "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+  "plugin.name": "pgoutput",
+  "database.hostname": "postgres",
+  "database.port": "5432",
+  "database.user": "cdc",
+  "database.password": "${env:CDC_PASSWORD}",
+  "database.dbname": "capstone",
+  "topic.prefix": "vin",
+  "table.include.list": "crm.accounts,erp.orders,erp.credit_requests",
+  "publication.name": "day28_publication",
+  "publication.autocreate.mode": "disabled",
+  "slot.name": "day28_slot",
+  "snapshot.mode": "initial",
+  "tombstones.on.delete": "true",
+  "heartbeat.interval.ms": "10000",
+  "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+  "key.converter.schemas.enable": "false",
+  "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+  "value.converter.schemas.enable": "false"
+}
