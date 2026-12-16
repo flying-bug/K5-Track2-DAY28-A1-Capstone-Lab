@@ -11,7 +11,7 @@ Nền tảng "trợ lý dữ liệu nội bộ" chạy bằng Docker Compose: CR
 Yêu cầu: Docker Desktop >= 12 GiB RAM, 6 CPU, ~50 GB đĩa trống; `make`, `bash`, `openssl`, `jq`, `curl`, Python 3.10+ (chỉ để chạy `make test`). Windows: dùng Git Bash.
 
 ```bash
-git clone https://github.com/flying-bug/GD2-Track2-Day28-Capstone-Lab.git && cd GD2-Track2-Day28-Capstone-Lab
+git clone https://github.com/flying-bug/K5-Track2-DAY28-A1-Capstone-Lab.git && cd K5-Track2-DAY28-A1-Capstone-Lab
 printf 'LLM_API_KEY=<key của bạn>\nLLM_MODEL=gemini/gemini-3.5-flash-lite\n' > .llm.env && chmod 600 .llm.env
 make up        # sinh .env (secret ngẫu nhiên), tải mô hình embedding, build image, dựng 22 service, chờ sẵn sàng, tạo virtual key LiteLLM
 make test      # 10 case chấp nhận gọi POST /chat thật (~8–12 phút)
