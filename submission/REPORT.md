@@ -1,6 +1,6 @@
 # Báo cáo Capstone Day 28 · Trợ lý dữ liệu nội bộ
 
-Người làm: Do Duy Bo (2A202603591), làm một mình theo yêu cầu của giảng viên. Nhật ký chi tiết từng bước và mọi lỗi: [WORKLOG.md](../WORKLOG.md). Bằng chứng: [evidence/](../evidence/).
+Người làm: Đỗ Duy Bộ (2A202603591), làm một mình theo yêu cầu của giảng viên. Nhật ký chi tiết từng bước và mọi lỗi: [WORKLOG.md](../WORKLOG.md). Bằng chứng: [evidence/](../evidence/).
 
 ## 1. Tổng quan
 
@@ -21,7 +21,7 @@ Prometheus (10 target, SLO) -> Grafana (17 panel) ; Langfuse (ClickHouse, Redis,
 | MinIO **build từ source** (`go install github.com/minio/minio@RELEASE.2025-10-15T17-29-55Z`, `infra/minio/Dockerfile`) | MinIO ngừng phát hành image trên Docker Hub/Quay |
 | Mô hình `llm` = `gemini/gemini-3.5-flash-lite` | key sẵn có; `gemini-2.5-flash` không cấp cho tài khoản mới, `gemini-3.5-flash` quá tải (73 s/câu) |
 | Một image `vin-day28/tools` cho 3 MCP + research-agent + agent-api + sandbox-runner | dùng chung `auth.py` (JWT, ma trận quyền), build một lần |
-| ClickHouse 1,5 GiB, Langfuse web 1,5 GiB / worker 1 GiB (đề gợi ý 3 / 3 / 1,5 GiB) | laptop 16 GB |
+| ClickHouse 1,5 GiB, Langfuse web 2 GiB / worker 1 GiB (đề gợi ý 3 / 3 / 1,5 GiB) | laptop 16 GB |
 | `create_credit_request` không gọi được qua `/tools/call` (403) | hành động ghi chỉ đi qua `/chat` + người duyệt |
 | `make up` thêm bước `bootstrap-data.sh`: kích hoạt DAG tài liệu, chờ Gold + Qdrant có dữ liệu | để `make up && make test` chạy ngay trên máy trống, không chờ lịch 10 phút |
 
@@ -43,7 +43,7 @@ Prometheus (10 target, SLO) -> Grafana (17 panel) ; Langfuse (ClickHouse, Redis,
 |---|---|---|
 | vllm-embedding | healthy | 3,42 GiB / 5 GiB |
 | litellm | healthy | 941 MiB / 2 GiB |
-| langfuse-web | healthy | 820 MiB / 1,5 GiB |
+| langfuse-web | healthy | 820 MiB / 1,5 GiB (sau đó nâng lên 2 GiB, xem lỗi 12) |
 | airflow (webserver) | healthy | 731 MiB / 1,76 GiB |
 | airflow-scheduler | healthy | 599 MiB / 1,76 GiB |
 | connect (Debezium) | healthy | 513 MiB / 1,27 GiB |
@@ -106,7 +106,10 @@ Từ [evidence/cp3-lakehouse.txt](../evidence/cp3-lakehouse.txt) (`make verify-c
 - **Alert đã kích hoạt thật**: tắt `pipeline` -> `ScrapeDown` firing sau 82 s; bật lại -> inactive sau 31 s ([evidence/cp6-observability.txt](../evidence/cp6-observability.txt)). `AgentLatencyHigh` có thể firing khi Gemini chậm (p95 thực tế 20–30 s).
 - **Grafana**: dashboard 17 panel, 16/17 có dữ liệu (panel "Alert đang firing" rỗng khi không có alert).
 - **Langfuse**: mỗi lượt chat một trace `agent-chat`, `sessionId = <user>:<thread>`, span AGENT, TOOL (vd `read_crm`), GENERATION; LiteLLM gửi trace riêng `litellm-acompletion` / `litellm-call_mcp_tool`.
-- Ảnh chụp: xem mục 10 (chưa đính kèm).
+- Ảnh chụp (Edge headless qua Playwright, không chứa khóa/mật khẩu):
+  - Dashboard Grafana: ![Grafana](screenshots/grafana-dashboard.png)
+  - Danh sách trace Langfuse (agent-chat + trace riêng của LiteLLM): ![Langfuse traces](screenshots/langfuse-traces.png)
+  - Một trace `agent-chat` (case 5 rà soát khách hàng, session `analyst:t1797452717-c5`): 5 span TOOL `read_crm`, `read_erp` ×2, `query_gold`, `search_documents` + 2 GENERATION: ![Langfuse trace](screenshots/langfuse-trace-agent-chat.png)
 
 ## 8. Chi phí LLM
 
@@ -134,11 +137,12 @@ Embedding chạy cục bộ (vLLM) nên chi phí 0. Một lần `make test` tố
 | 8 | `airflow-init` thoát 127 `--lastname: command not found` | YAML `>-` giữ xuống dòng ở dòng thụt sâu hơn | thụt đều |
 | 9 | vLLM không khởi động: `max_model_len 512 > 128`, `/dev/shm` quá nhỏ | mô hình khai báo 128 token; shm mặc định 64 MB | `VLLM_ALLOW_LONG_MAX_MODEL_LEN=1`, `shm_size: 1g` |
 | 10 | Script verify đọc trạng thái DAG rỗng trên Windows | `jq` bản Windows in `\r\n` | `tr -d '\r'` |
+| 12 | Langfuse web khởi động lại khi mở trang trace (`JavaScript heap out of memory`) | Node giới hạn heap theo bộ nhớ container 1,5 GiB | `NODE_OPTIONS=--max-old-space-size=1536`, `mem_limit: 2g` |
 | 11 | `make up` xong nhưng case 3/9 sẽ rớt trên máy trống | Qdrant chỉ có tài liệu sau lịch 10 phút của DAG | `scripts/bootstrap-data.sh` kích hoạt DAG và chờ dữ liệu |
 
 ## 10. Hạn chế chưa làm / chưa kiểm chứng
 
-- **Ảnh Grafana và trace Langfuse chưa đính kèm** (cần chụp màn hình thủ công, che thông tin nhạy cảm).
+- Input/output nằm ở observation `agent-chat` (SDK Langfuse 5.3 không có hàm gán I/O cấp trace), cột Input/Output của trace trong danh sách để trống.
 - Không có gVisor (Windows); sandbox dùng runc cứng hóa.
 - `PipelineStalled` và `AgentAvailabilityLow` chưa kích hoạt thật (cần 15 phút dừng DAG / >= 10 chat lỗi trong 1h); chỉ `ScrapeDown` được thử end-to-end.
 - Chưa chạy bộ biến thể ẩn của giảng viên; mô hình `flash-lite` nhỏ nên các case 4, 5, 10 có thể dao động. Đổi `LLM_MODEL` sang Claude Haiku/GPT-4o-mini nếu có key.
@@ -148,4 +152,4 @@ Embedding chạy cục bộ (vLLM) nên chi phí 0. Một lần `make test` tố
 
 ## 11. Đóng góp
 
-Một thành viên (Do Duy Bo, GitHub `flying-bug`) làm toàn bộ; lịch sử git trên nhánh `main` khớp với các chặng CP1–CP7.
+Một thành viên (Đỗ Duy Bộ, GitHub `flying-bug`) làm toàn bộ; lịch sử git trên nhánh `main` khớp với các chặng CP1–CP7.

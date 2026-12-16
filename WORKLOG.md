@@ -195,3 +195,9 @@ Chạy mọi lệnh `make` / `bash` trong **Git Bash** tại thư mục repo.
 ### Kết quả CP7
 
 Dựng từ máy trống thành công trong 8 phút; `make test` **10/10 ba lần liên tiếp** (case an toàn 4, 7, 10 đạt cả 3 lần); không lộ khóa trong log; chi phí toàn bộ ≈ 0,214 USD. Còn thiếu: ảnh chụp Grafana và trace Langfuse (cần chụp tay).
+
+### Bổ sung CP7: ảnh chụp
+
+- Chụp tự động bằng Playwright điều khiển Edge headless (đăng nhập bằng mật khẩu trong `.env`, không in ra): `submission/screenshots/grafana-dashboard.png` (17 panel, 16 có dữ liệu), `langfuse-traces.png`, `langfuse-trace-agent-chat.png` (trace case 5: 5 span TOOL + 2 GENERATION).
+- Lỗi gặp khi chụp: `langfuse-web` khởi động lại 2 lần với `JavaScript heap out of memory` khi mở trang trace -> thêm `NODE_OPTIONS=--max-old-space-size=1536`, nâng `mem_limit` 1,5 -> 2 GiB; chụp lại: 0 lần restart. Dashboard ở chế độ `kiosk` chụp ra trống (panel chưa kịp vẽ) -> bỏ `kiosk`, viewport cao 2000 px.
+- Sửa tên người làm thành "Đỗ Duy Bộ" trong README, TEAM, REPORT.

@@ -552,6 +552,7 @@ services:
     environment:
       <<: *langfuse-env
       HOSTNAME: 0.0.0.0
+      NODE_OPTIONS: --max-old-space-size=1536   # UI hết heap (JavaScript heap out of memory) khi mở trang trace
       # org/project/khóa/user admin khởi tạo qua env (idempotent)
       LANGFUSE_INIT_ORG_ID: vin-day28
       LANGFUSE_INIT_ORG_NAME: Vin Day28
@@ -571,7 +572,7 @@ services:
       timeout: 5s
       retries: 30
       start_period: 60s
-    mem_limit: 1536m
+    mem_limit: 2g
     networks: [core-net, obs-net]
     restart: unless-stopped
 

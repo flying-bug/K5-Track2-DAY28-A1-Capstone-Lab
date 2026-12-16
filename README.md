@@ -1,4 +1,4 @@
-# Capstone Day 28 · Trợ lý dữ liệu nội bộ — bài làm của Do Duy Bo
+# Capstone Day 28 · Trợ lý dữ liệu nội bộ — bài làm của Đỗ Duy Bộ
 
 Nền tảng "trợ lý dữ liệu nội bộ" chạy bằng Docker Compose: CRM/ERP trên Postgres -> CDC (Debezium, Kafka) -> lakehouse Delta trên MinIO (Airflow điều phối, contract, lineage) -> agent tiếng Việt (LangChain + LangGraph) gọi công cụ qua gateway LiteLLM và 3 MCP server, có duyệt người trước khi ghi, sandbox chạy Python, research agent A2A, quan sát bằng Prometheus/Grafana/Langfuse.
 
