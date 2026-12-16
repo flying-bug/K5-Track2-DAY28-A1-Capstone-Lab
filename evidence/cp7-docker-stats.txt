@@ -1,0 +1,52 @@
+== docker stats  2026-12-16T20:21:41Z  (đang chạy make test)
+NAME                            MEM USAGE / LIMIT     CPU %
+vin-day28-agent-api-1           149MiB / 512MiB       0.32%
+vin-day28-research-agent-1      56.55MiB / 384MiB     0.19%
+vin-day28-mcp-actions-1         50.84MiB / 384MiB     0.20%
+vin-day28-sandbox-runner-1      44.3MiB / 384MiB      0.25%
+vin-day28-mcp-knowledge-1       45.86MiB / 384MiB     0.24%
+vin-day28-airflow-scheduler-1   599MiB / 1.758GiB     2.27%
+vin-day28-mcp-data-1            63.46MiB / 384MiB     9.19%
+vin-day28-langfuse-web-1        819.8MiB / 1.5GiB     0.82%
+vin-day28-pipeline-1            331.4MiB / 2GiB       8.95%
+vin-day28-airflow-1             730.8MiB / 1.758GiB   0.09%
+vin-day28-langfuse-worker-1     317.4MiB / 1GiB       7.52%
+vin-day28-litellm-1             941MiB / 2GiB         0.22%
+vin-day28-connect-1             512.9MiB / 1.27GiB    1.61%
+vin-day28-grafana-1             191.4MiB / 512MiB     0.25%
+vin-day28-vllm-embedding-1      3.421GiB / 5GiB       1.19%
+vin-day28-qdrant-1              95.43MiB / 1GiB       0.17%
+vin-day28-postgres-1            129.3MiB / 1GiB       6.83%
+vin-day28-kafka-1               414.8MiB / 1.172GiB   11.55%
+vin-day28-minio-1               149.7MiB / 800MiB     0.07%
+vin-day28-redis-1               17.5MiB / 256MiB      3.42%
+vin-day28-clickhouse-1          512.4MiB / 1.5GiB     13.01%
+vin-day28-prometheus-1          93.51MiB / 512MiB     0.14%
+
+SERVICE             STATE     <no value>   IMAGE
+agent-api           running   healthy      vin-day28/tools
+airflow             running   healthy      apache/airflow:2.11.1-python3.11
+airflow-init        exited                 apache/airflow:2.11.1-python3.11
+airflow-scheduler   running   healthy      apache/airflow:2.11.1-python3.11
+clickhouse          running   healthy      clickhouse/clickhouse-server:25.8.33.6-alpine
+connect             running   healthy      quay.io/debezium/connect:3.2.0.Final
+grafana             running   healthy      grafana/grafana:12.1.1
+kafka               running   healthy      apache/kafka:3.9.1
+langfuse-web        running   healthy      langfuse/langfuse:3.227.1
+langfuse-worker     running                langfuse/langfuse-worker:3.227.1
+litellm             running   healthy      ghcr.io/berriai/litellm:v1.111.0
+mcp-actions         running   healthy      vin-day28/tools
+mcp-data            running   healthy      vin-day28/tools
+mcp-knowledge       running   healthy      vin-day28/tools
+minio               running   healthy      vin-day28/minio:RELEASE.2025-10-15T17-29-55Z
+minio-init          exited                 vin-day28/minio:RELEASE.2025-10-15T17-29-55Z
+pipeline            running   healthy      vin-day28/pipeline
+postgres            running   healthy      pgvector/pgvector:pg16
+prometheus          running   healthy      prom/prometheus:v3.5.0
+qdrant              running   healthy      qdrant/qdrant:v1.20.3
+redis               running   healthy      redis:7.2.11-alpine
+register-cdc        exited                 quay.io/debezium/connect:3.2.0.Final
+research-agent      running   healthy      vin-day28/tools
+sandbox-runner      running   healthy      vin-day28/tools
+seed-loader         exited                 vin-day28/seed-loader
+vllm-embedding      running   healthy      vllm/vllm-openai-cpu:v0.35.0

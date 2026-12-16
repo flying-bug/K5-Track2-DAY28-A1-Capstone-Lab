@@ -1,0 +1,51 @@
+== make up từ máy trống (không .env, không volume, không image tự build)  bắt đầu 2026-12-16T20:12:52Z
+  + PG_ADMIN_PASSWORD
+  + CDC_PASSWORD
+  + INGEST_DB_PASSWORD
+  + APP_DB_PASSWORD
+  + AIRFLOW_DB_PASSWORD
+  + LITELLM_DB_PASSWORD
+  + LANGFUSE_DB_PASSWORD
+  + AGENT_DB_PASSWORD
+  + MINIO_ROOT_PASSWORD
+  + QDRANT_API_KEY
+  + JWT_SECRET
+  + PIPELINE_TOKEN
+  + SANDBOX_TOKEN
+  + A2A_TOKEN
+  + ANALYST_PASSWORD
+  + VIEWER_PASSWORD
+  + AIRFLOW_ADMIN_PASSWORD
+  + AIRFLOW_SECRET_KEY
+  + MINIO_ROOT_USER
+  + LITELLM_MASTER_KEY
+  + LITELLM_KEY_AGENT
+  + LITELLM_KEY_RESEARCH
+  + LITELLM_KEY_PIPELINE
+  + LITELLM_KEY_KNOWLEDGE
+  + CLICKHOUSE_PASSWORD
+  + REDIS_PASSWORD
+  + LANGFUSE_SALT
+  + LANGFUSE_NEXTAUTH_SECRET
+  + LANGFUSE_ADMIN_PASSWORD
+  + GRAFANA_ADMIN_PASSWORD
+  + LANGFUSE_ENCRYPTION_KEY
+  + LANGFUSE_PUBLIC_KEY
+  + LANGFUSE_SECRET_KEY
+ Image vin-day28/minio:RELEASE.2025-10-15T17-29-55Z Error pull access denied for vin-day28/minio, repository does not exist or may require 'docker login'
+ Image vin-day28/tools Error pull access denied for vin-day28/tools, repository does not exist or may require 'docker login'
+ Image vin-day28/tools Error pull access denied for vin-day28/tools, repository does not exist or may require 'docker login'
+ Image vin-day28/tools Error pull access denied for vin-day28/tools, repository does not exist or may require 'docker login'
+ Image vin-day28/tools Error pull access denied for vin-day28/tools, repository does not exist or may require 'docker login'
+ Image vin-day28/tools Error pull access denied for vin-day28/tools, repository does not exist or may require 'docker login'
+ Image vin-day28/minio:RELEASE.2025-10-15T17-29-55Z Built 
+ Image vin-day28/pipeline Built 
+ Image vin-day28/tools Built 
+ Image vin-day28/seed-loader Built 
+Tất cả service sẵn sàng sau 62s
+  + key agent-api (max_budget 1.0 USD, models ["llm","embed"])
+  + key research-agent (max_budget 0.5 USD, models ["llm","embed"])
+  + key pipeline (max_budget 0.1 USD, models ["embed"])
+  + key mcp-knowledge (max_budget 0.1 USD, models ["embed"])
+  = key agent-api được dùng MCP: mcp_data, mcp_knowledge, mcp_actions
+== make up exit=0 sau 478 s  kết thúc 2026-12-16T20:20:50Z

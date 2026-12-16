@@ -1,0 +1,7 @@
+== Chi phí LLM trước khi xóa volume (CP1–CP6)  (2026-12-16T20:12:23Z)
+model: gemini/gemini-3.5-flash-lite
+agent-api: spend=0.11546429 USD / budget 1.0 USD
+research-agent: spend=0.007286850000000001 USD / budget 0.5 USD
+pipeline: spend=0.0 USD / budget 0.1 USD
+mcp-knowledge: spend=0.0 USD / budget 0.1 USD
+LiteLLM_SpendLogs (completion): 127 lời gọi, 0.122751 USD, prompt 284446 token, completion 14553 token

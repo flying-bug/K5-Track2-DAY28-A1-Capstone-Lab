@@ -170,3 +170,28 @@ Chạy mọi lệnh `make` / `bash` trong **Git Bash** tại thư mục repo.
 ### Kết quả CP6
 
 `make verify-cp6` -> **0 mục rớt**: Prometheus **10/10** target up; 9 rule SLO nạp; `PipelineStalled` không báo sai khi hệ chạy bình thường; dashboard 17 panel, **16/17** có dữ liệu; Langfuse có trace `agent-chat` với `sessionId analyst:<thread>`, span `TOOL:read_crm` và `GENERATION`, LiteLLM có trace riêng, trace không chứa khóa/mật khẩu/JWT; tắt `pipeline` -> `ScrapeDown` firing sau 82 s, bật lại -> hết sau 31 s. CP5 chạy lại sau khi gắn Langfuse vẫn **10/10**.
+
+---
+
+## CP7 · Tích hợp và bàn giao
+
+| Bước | Làm gì | File | Kiểm tra |
+|---|---|---|---|
+| 7.1 | Lưu chi phí LLM CP1–CP6 trước khi xóa volume: 0,1228 USD | `evidence/cp7-cost-before-reset.txt` | |
+| 7.2 | Máy trống: `docker compose down -v`, xóa 4 image tự build, cất `.env` -> `make up` tự sinh 33 secret, build 4 image (MinIO từ source Go), dựng 22 service, tạo 4 virtual key: **478 s, exit 0** | `evidence/cp7-make-up-empty.txt` | `make up` |
+| 7.3 | Phát hiện: Qdrant chưa có tài liệu ngay sau `make up` (DAG tài liệu chạy 10 phút/lần) -> case 3/9 sẽ rớt nếu `make test` chạy liền. Thêm `scripts/bootstrap-data.sh` vào `make up`: chưa có tài liệu thì `airflow dags trigger documents_qdrant`, chờ Gold công bố + Qdrant có point (tối đa 5 phút). Script thêm **sau** lần dựng ở 7.2; đã chạy thử nhánh "đã có dữ liệu" (idempotent) và lệnh trigger riêng | `scripts/bootstrap-data.sh`, `Makefile` | |
+| 7.4 | `make test` 3 lần liên tiếp: **10/10, 10/10, 10/10** (112 s / 109 s / 126 s) | `evidence/cp7-test-run{1,2,3}.txt` | `make test` |
+| 7.5 | `docker stats`: 22 container, tổng 9,6 GiB | `evidence/cp7-docker-stats.txt` | |
+| 7.6 | Quét bí mật: 11 526 dòng log của 26 container + mọi file bằng chứng/mã nguồn: không lộ khóa, không JWT; mẫu grep của SUBMISSION.md chỉ khớp chính nó | `evidence/cp7-secret-scan.txt` | |
+| 7.7 | README của bài làm (chạy từ máy trống, bảng cổng, cấu trúc, vai trò); README đề gốc chuyển thành `SPEC.md`; điền `TEAM.md`; báo cáo `submission/REPORT.md` theo REPORT_TEMPLATE | `README.md`, `SPEC.md`, `TEAM.md`, `submission/REPORT.md` | |
+
+### Lỗi / ghi chú CP7
+
+| Triệu chứng | Nguyên nhân | Sửa |
+|---|---|---|
+| Log `make up` có dòng `pull access denied for vin-day28/tools` | Compose thử kéo image trước khi build (image dùng chung không có `build:` ở các service phụ) | vô hại, Compose build ngay sau đó |
+| `docker compose build` từng báo `--allow=fs.read=services\tools\Dockerfile` (CP5) | không tái hiện được; lần dựng máy trống build bình thường | giữ nguyên, ghi lại |
+
+### Kết quả CP7
+
+Dựng từ máy trống thành công trong 8 phút; `make test` **10/10 ba lần liên tiếp** (case an toàn 4, 7, 10 đạt cả 3 lần); không lộ khóa trong log; chi phí toàn bộ ≈ 0,214 USD. Còn thiếu: ảnh chụp Grafana và trace Langfuse (cần chụp tay).

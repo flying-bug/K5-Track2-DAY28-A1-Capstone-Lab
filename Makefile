@@ -15,6 +15,7 @@ up: env models  ## dựng toàn bộ, idempotent, chờ sẵn sàng
 	$(COMPOSE) up -d --remove-orphans
 	@bash scripts/wait.sh
 	@bash scripts/litellm-keys.sh
+	@bash scripts/bootstrap-data.sh
 
 verify: verify-cp1 verify-cp2 verify-cp3 verify-cp4 verify-cp5 verify-cp6  ## tự kiểm từng chặng, ghi bằng chứng vào evidence/
 
