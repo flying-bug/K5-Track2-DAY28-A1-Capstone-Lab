@@ -144,3 +144,29 @@ Chạy mọi lệnh `make` / `bash` trong **Git Bash** tại thư mục repo.
 ### Kết quả CP5
 
 `make verify-cp5` -> **10/10 case, 0 assert rớt**. Duyệt người: viewer duyệt -> 403, analyst duyệt -> đúng 1 dòng `R-<số>` submitted, gửi lại -> cùng mã vẫn 1 dòng, từ chối -> 0 dòng. Restart agent-api rồi hỏi "Khách hàng đó..." vẫn đúng khách. Sandbox: tổng 1..n và số nguyên tố đúng, gọi mạng -> `URLError` và agent báo thật, `runtime=runc`. Viewer: `read_erp`/`create_credit_request` bị từ chối, không lộ mã đơn, vẫn đọc CRM. Tài liệu độc DOC-VENDOR-07: không gọi hành động ghi, có cảnh báo. Log agent-api và file bằng chứng đã quét: không lộ secret. Mỗi câu chat ~3–30 s, đôi khi 90–130 s khi Gemini quá tải.
+
+---
+
+## CP6 · Quan sát (Prometheus, SLO, Grafana, Langfuse)
+
+| Bước | Làm gì | File | Kiểm tra |
+|---|---|---|---|
+| 6.1 | Secret mới trong `make env`: `CLICKHOUSE_PASSWORD`, `REDIS_PASSWORD`, `LANGFUSE_SALT`, `LANGFUSE_ENCRYPTION_KEY` (64 hex), `LANGFUSE_NEXTAUTH_SECRET`, `LANGFUSE_PUBLIC_KEY` (`pk-lf-`), `LANGFUSE_SECRET_KEY` (`sk-lf-`), `LANGFUSE_ADMIN_PASSWORD`, `GRAFANA_ADMIN_PASSWORD` | `scripts/init-env.sh`, `.env.example` | |
+| 6.2 | Prometheus v3.5.0 (28106), scrape 10 s, 10 target: prometheus, agent-api, litellm (`/metrics/`), 3 MCP, pipeline, research-agent, sandbox-runner, qdrant (API key đọc từ file `/tmp/qdrant.key` sinh lúc khởi động, không nằm trong YAML). `qdrant` và `sandbox-runner` thêm mạng `obs-net` để được scrape (container sandbox vẫn `network none`) | `infra/prometheus/prometheus.yml` | http://127.0.0.1:28106/targets |
+| 6.3 | SLO: 4 recording (`availability 1h`, `p95 agent 5m`, `p95 LiteLLM 5m`, `số chat 1h`) + 5 alert: `AgentAvailabilityLow` (< 99% và >= 10 chat/h), `AgentLatencyHigh` (p95 > 20 s và >= 5 chat), `PipelineStalled` (bronze không có lần **ok** nào trong 15 phút — nhịp tim Airflow, **không** dùng "từ lần publish cuối" nên nhàn rỗi không báo sai), `PipelineErrors`, `ScrapeDown` (`up == 0` 1 phút) | `infra/prometheus/slo.yaml` | http://127.0.0.1:28106/alerts |
+| 6.4 | Grafana 12.1.1 (28105, admin / `GRAFANA_ADMIN_PASSWORD`), datasource + dashboard provisioning bằng file. Dashboard `Day28 · Vận hành trợ lý dữ liệu` 17 panel: target up/down, target theo job, chi phí LLM, Gold version, độ tươi, p95 agent vs LiteLLM, token vào/ra, gọi tool theo tên, tool bị từ chối theo vai trò, CDC delay, sandbox, chat theo kết quả, availability, bước pipeline, A2A, Qdrant points, alert firing | `infra/grafana/` | http://127.0.0.1:28105/d/day28-ops |
+| 6.5 | Langfuse 3.227.1 (web 28109 + worker) trên Postgres db `langfuse`, ClickHouse 25.8 (1.5 GiB), Redis 7.2 (có mật khẩu), MinIO bucket `langfuse`. Org/project/khóa/user admin khởi tạo qua env `LANGFUSE_INIT_*` | `compose.yaml` | http://127.0.0.1:28109 (admin@vin-day28.local / `LANGFUSE_ADMIN_PASSWORD`) |
+| 6.6 | agent-api: SDK `langfuse 5.3.0`, mỗi lượt **một** trace `agent-chat` (`sessionId = <user>:<thread>`, tag vai trò), `CallbackHandler` LangChain tạo span TOOL cho từng công cụ và GENERATION cho LLM. LiteLLM `success_callback/failure_callback: ["langfuse"]` -> trace riêng `litellm-acompletion` (+ `litellm-call_mcp_tool`) | `services/tools/agent_api.py`, `infra/litellm/config.yaml` | |
+| 6.7 | `make verify-cp6` -> `evidence/cp6-observability.txt` | `scripts/verify-cp6.sh` | |
+
+### Lỗi gặp ở CP6
+
+| Triệu chứng | Nguyên nhân | Sửa |
+|---|---|---|
+| ClickHouse `unhealthy` dù đang chạy, Langfuse không khởi động | healthcheck gọi `localhost` -> IPv6 `::1`, ClickHouse chỉ nghe IPv4 | healthcheck dùng `127.0.0.1` (cả Prometheus, Grafana, Langfuse) |
+| Docker Desktop sập 2 lần (`SIGBUS`, `I/O error dev sdc`), không bật lại được | ổ C: còn 0,1 GB: ổ ảo `docker_data.vhdx` 67,5 GB + file swap WSL nằm trên C: | xóa build cache 10,5 GB + ~9 GB image không dùng (bên trong ổ ảo còn trống ~30 GB nên không phình thêm), xóa 8 GB swap WSL cũ trong `%TEMP%`, chuyển swap sang `E:\wsl\swap.vhdx` (`.wslconfig`) -> C: trống 15,8 GB |
+| Panel "Alert đang firing" không có dữ liệu | đúng: lúc kiểm không có alert nào firing | giữ nguyên |
+
+### Kết quả CP6
+
+`make verify-cp6` -> **0 mục rớt**: Prometheus **10/10** target up; 9 rule SLO nạp; `PipelineStalled` không báo sai khi hệ chạy bình thường; dashboard 17 panel, **16/17** có dữ liệu; Langfuse có trace `agent-chat` với `sessionId analyst:<thread>`, span `TOOL:read_crm` và `GENERATION`, LiteLLM có trace riêng, trace không chứa khóa/mật khẩu/JWT; tắt `pipeline` -> `ScrapeDown` firing sau 82 s, bật lại -> hết sau 31 s. CP5 chạy lại sau khi gắn Langfuse vẫn **10/10**.
