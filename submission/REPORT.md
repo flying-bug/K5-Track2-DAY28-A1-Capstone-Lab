@@ -111,6 +111,8 @@ Từ [evidence/cp3-lakehouse.txt](../evidence/cp3-lakehouse.txt) (`make verify-c
   - Danh sách trace Langfuse (agent-chat + trace riêng của LiteLLM): ![Langfuse traces](screenshots/langfuse-traces.png)
   - Một trace `agent-chat` (case 5 rà soát khách hàng, session `analyst:t1797452717-c5`): 5 span TOOL `read_crm`, `read_erp` ×2, `query_gold`, `search_documents` + 2 GENERATION: ![Langfuse trace](screenshots/langfuse-trace-agent-chat.png)
 
+- **Demo end-to-end** (`make demo`, [scripts/demo.sh](../scripts/demo.sh), [evidence/demo.txt](../evidence/demo.txt)): chọn ngẫu nhiên một khách, giảm `credit_vnd` 10 triệu trong Postgres -> CDC -> Gold tăng version (28–47 s) -> hỏi agent ra đúng số mới -> tạo yêu cầu nâng hạn mức, agent dừng chờ duyệt -> analyst duyệt -> 1 dòng `R-<số>` trong ERP -> 3 trace `agent-chat` cùng session trên Langfuse (mỗi trace có TOOL + GENERATION của cả LangChain và LiteLLM) -> trả dữ liệu về như cũ. Một lần chạy ~1 phút.
+
 ## 8. Chi phí LLM
 
 Mô hình `gemini/gemini-3.5-flash-lite` qua LiteLLM (giá theo bảng giá LiteLLM).

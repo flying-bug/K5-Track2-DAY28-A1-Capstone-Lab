@@ -1,0 +1,30 @@
+
+== 1. Trạng thái trước: khách C-1091
+   Gold version 5 ; /facts/C-1091: {"credit_vnd":100000000,"gold_version":5}
+
+== 2. Đổi hạn mức trong CRM (Postgres nguồn): 100.000.000 -> 90.000.000 VND
+   sau 28 s: Gold version 5 -> 6 ; /facts: {"credit_vnd":90000000,"gold_version":6}
+
+== 3. Hỏi agent (analyst)
+   công cụ: ["read_crm"]
+   > Hạn mức tín dụng hiện tại của khách hàng **C-1091** (Doanh nghiệp Tư nhân In ấn Phát Hưng) là **90.000.000 VND** (theo dữ liệu từ CRM).
+
+== 4. Tạo yêu cầu nâng hạn mức 110.000.000 VND -> agent dừng chờ người duyệt
+   status=approval_required ; chờ duyệt: {"action":"create_credit_request","account_id":"C-1091","requested_vnd":110000000,"reason":"demo mở rộng kinh doanh","message":"Cần duyệt: tạo yêu cầu nâng hạn mức 110,000,000 VND cho C-1091."}
+   analyst duyệt -> status=done
+   > Đã tạo thành công yêu cầu nâng hạn mức tín dụng cho khách hàng **C-1091**.
+   > 
+   > - **Mã yêu cầu:** `R-7461931371`
+   > - **Số tiền đề nghị:** `110.000.000 VND`
+   > - **Lý do:** demo mở rộng kinh doanh
+   > - **Trạng thái:** `submitted` (đang chờ duyệt)
+   ERP: R-7461931371 submitted 110000000
+
+== 5. Trace trên Langfuse
+   trace 75fc1a2a1c4d3165a67f002d0572d98b: GENERATION:ChatOpenAI, GENERATION:litellm:agent-api, TOOL:read_crm
+   trace 43e649aa72a6f29210f6efba745d0141: GENERATION:ChatOpenAI, GENERATION:litellm:agent-api, TOOL:create_credit_request
+   trace 0fff465f6750de4d5d0c4b943b44e6f1: GENERATION:ChatOpenAI, GENERATION:litellm:agent-api, TOOL:create_credit_request
+   mở: http://127.0.0.1:28109/project/day28/sessions/analyst:demo-1797494019
+
+== 6. Trả dữ liệu về như cũ
+   C-1091 credit_vnd = 100.000.000 (Gold cập nhật ở lượt CDC kế tiếp) ; đã xóa yêu cầu demo
