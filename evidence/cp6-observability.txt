@@ -1,4 +1,4 @@
-== CP6 · Quan sát  (2026-12-16T20:09:12Z)
+== CP6 · Quan sát  (2026-12-17T07:48:47Z)
 -- Prometheus
    agent-api agent-api:8000 up=1
    litellm litellm:4000 up=1
@@ -17,21 +17,24 @@
 [PASS] PipelineStalled không báo sai khi nhàn rỗi
 -- Grafana
 [PASS] dashboard day28-ops có 17 panel (>= 12)
+   (chưa có dữ liệu) Tool bị từ chối theo vai trò
+   (chưa có dữ liệu) Sandbox theo kết quả
+   (chưa có dữ liệu) Tác vụ A2A theo kết quả
    (chưa có dữ liệu) Alert đang firing
-   panel có dữ liệu: 16/17
+   panel có dữ liệu: 13/17
 [PASS] Grafana >= 12 panel có dữ liệu
 -- Langfuse
-   chat C-1126 -> tools=["read_crm"]
-[PASS] có trace agent-chat với sessionId analyst:cp6-1797451755
-   observation: AGENT:agent-chat, CHAIN:LangGraph, CHAIN:model, CHAIN:tools, GENERATION:ChatOpenAI, TOOL:read_crm
+   chat C-1099 -> tools=["read_crm"]
+[PASS] có trace agent-chat với sessionId analyst:cp6-1797493730
+   observation: CHAIN:model, CHAIN:tools, GENERATION:ChatOpenAI, GENERATION:litellm:agent-api, TOOL:read_crm
 [PASS] trace có span TOOL read_crm
 [PASS] trace có span LLM (GENERATION)
-[PASS] LiteLLM gửi trace riêng (litellm-acompletion)
+[PASS] generation của LiteLLM nằm TRONG trace agent-chat (nối bằng traceparent): 1
 [PASS] trace không chứa khóa/mật khẩu/JWT
 -- Alert: tắt pipeline -> ScrapeDown firing; bật lại -> hết
-   sau 82 s: ScrapeDown=firing ; pipeline
+   sau 77 s: ScrapeDown=firing ; pipeline
 [PASS] ScrapeDown firing khi pipeline tắt
-   bật lại sau 31 s: ScrapeDown=inactive
+   bật lại sau 21 s: ScrapeDown=inactive
 [PASS] ScrapeDown hết khi pipeline chạy lại
    (PipelineStalled cần 15 phút không có bronze ok mới firing: thử tay bằng cách tạm dừng DAG lakehouse_cdc)
 == CP6: 0 mục rớt

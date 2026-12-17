@@ -105,7 +105,7 @@ Từ [evidence/cp3-lakehouse.txt](../evidence/cp3-lakehouse.txt) (`make verify-c
 - **SLO** ([infra/prometheus/slo.yaml](../infra/prometheus/slo.yaml)): availability 1h >= 99% (chỉ báo khi >= 10 chat/h), p95 chat <= 20 s (khi >= 5 chat), `PipelineStalled` = bước bronze không có lần **ok** trong 15 phút (nhịp tim Airflow, nên hệ nhàn rỗi không báo sai), `PipelineErrors`, `ScrapeDown`.
 - **Alert đã kích hoạt thật**: tắt `pipeline` -> `ScrapeDown` firing sau 82 s; bật lại -> inactive sau 31 s ([evidence/cp6-observability.txt](../evidence/cp6-observability.txt)). `AgentLatencyHigh` có thể firing khi Gemini chậm (p95 thực tế 20–30 s).
 - **Grafana**: dashboard 17 panel, 16/17 có dữ liệu (panel "Alert đang firing" rỗng khi không có alert).
-- **Langfuse**: mỗi lượt chat một trace `agent-chat`, `sessionId = <user>:<thread>`, span AGENT, TOOL (vd `read_crm`), GENERATION; LiteLLM gửi trace riêng `litellm-acompletion` / `litellm-call_mcp_tool`.
+- **Langfuse**: mỗi lượt chat một trace `agent-chat`, `sessionId = <user>:<thread>`, span AGENT, TOOL (vd `read_crm`), GENERATION. **Nối trace bằng `traceparent` (phần cộng)**: agent-api gắn header W3C `traceparent` của span đang chạy vào mỗi request tới LiteLLM (httpx event hook + `opentelemetry.propagate.inject`); hook [infra/litellm/traceparent_hook.py](../infra/litellm/traceparent_hook.py) đổi header đó thành `existing_trace_id` + `parent_observation_id`, nên generation `litellm:agent-api` (có chi phí, token) nằm ngay trong trace `agent-chat` dưới span AGENT, cạnh `ChatOpenAI` của LangChain. `make verify-cp6` kiểm điều này. Lời gọi MCP qua gateway (`litellm-call_mcp_tool`) vẫn là trace riêng.
 - Ảnh chụp (Edge headless qua Playwright, không chứa khóa/mật khẩu):
   - Dashboard Grafana: ![Grafana](screenshots/grafana-dashboard.png)
   - Danh sách trace Langfuse (agent-chat + trace riêng của LiteLLM): ![Langfuse traces](screenshots/langfuse-traces.png)
@@ -146,7 +146,7 @@ Embedding chạy cục bộ (vLLM) nên chi phí 0. Một lần `make test` tố
 - Không có gVisor (Windows); sandbox dùng runc cứng hóa.
 - `PipelineStalled` và `AgentAvailabilityLow` chưa kích hoạt thật (cần 15 phút dừng DAG / >= 10 chat lỗi trong 1h); chỉ `ScrapeDown` được thử end-to-end.
 - Chưa chạy bộ biến thể ẩn của giảng viên; mô hình `flash-lite` nhỏ nên các case 4, 5, 10 có thể dao động. Đổi `LLM_MODEL` sang Claude Haiku/GPT-4o-mini nếu có key.
-- Chưa nối trace agent-chat với trace LiteLLM bằng `traceparent` (phần cộng).
+- Lời gọi MCP qua gateway LiteLLM chưa được nối vào trace `agent-chat` (chỉ generation LLM được nối); trong trace có cả generation phía client (`ChatOpenAI`) lẫn phía gateway (`litellm:agent-api`) cho cùng một lần gọi.
 - Chưa thử trên macOS/Linux; mới chạy trên Windows + Git Bash.
 - Không có demo video; luồng demo đề xuất: đổi `credit_vnd` trong Postgres -> Gold tăng version (`/publication`) -> hỏi agent hạn mức -> tạo yêu cầu nâng hạn mức, duyệt -> xem trace trong Langfuse.
 
