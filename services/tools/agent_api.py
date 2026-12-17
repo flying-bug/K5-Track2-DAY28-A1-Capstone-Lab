@@ -26,6 +26,7 @@ from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.types import Command, interrupt
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
+from opentelemetry import propagate
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
@@ -214,6 +215,10 @@ STATE: dict = {}
 LOCKS: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 
 
+async def traceparent_hook(request: httpx.Request) -> None:
+    propagate.inject(request.headers)
+
+
 @asynccontextmanager
 async def lifespan(_app):
     pool = AsyncConnectionPool(E["AGENT_DSN"], open=False, max_size=10,
@@ -223,8 +228,10 @@ async def lifespan(_app):
     await saver.setup()
     STATE["saver"] = saver
     STATE["langfuse"] = Langfuse()  # LANGFUSE_PUBLIC_KEY / SECRET_KEY / HOST từ env; gửi nền, Langfuse chết không làm hỏng chat
+    # Mỗi request tới LiteLLM mang header W3C traceparent của span đang chạy -> LiteLLM nối generation vào trace agent-chat.
+    http = httpx.AsyncClient(timeout=120, event_hooks={"request": [traceparent_hook]})
     STATE["llm"] = ChatOpenAI(model="llm", base_url=f"{E['LITELLM_URL']}/v1", api_key=E["LITELLM_KEY_AGENT"],
-                              temperature=0, max_tokens=4096, timeout=120, max_retries=2)
+                              temperature=0, max_tokens=4096, timeout=120, max_retries=2, http_async_client=http)
     yield
     STATE["langfuse"].flush()
     await pool.close()

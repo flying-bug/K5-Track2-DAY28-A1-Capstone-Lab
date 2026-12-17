@@ -51,8 +51,8 @@ obs=$(curl -s "${LFA[@]}" "$LF/api/public/observations?traceId=$trace&limit=100"
 echo "   observation: $(echo "$obs" | jq -r '[.data[] | "\(.type):\(.name)"] | unique | join(", ")' | tr -d '\r' | cut -c1-300)"
 check "trace có span TOOL read_crm" bash -c "[[ \$(echo '$(echo "$obs" | jq -c '[.data[] | select(.type=="TOOL") | .name]')' ) == *read_crm* ]]"
 check "trace có span LLM (GENERATION)" test "$(echo "$obs" | jq '[.data[] | select(.type=="GENERATION")] | length')" -gt 0
-ll=$(curl -s "${LFA[@]}" "$LF/api/public/traces?name=litellm-acompletion&limit=1" | jq -r '.data[0].id // empty' | tr -d '\r')
-check "LiteLLM gửi trace riêng (litellm-acompletion)" test -n "$ll"
+ll=$(echo "$obs" | jq '[.data[] | select(.type=="GENERATION" and (.name|startswith("litellm")))] | length')
+check "generation của LiteLLM nằm TRONG trace agent-chat (nối bằng traceparent): $ll" test "$ll" -gt 0
 full="$(curl -s "${LFA[@]}" "$LF/api/public/traces/$trace")$obs"
 leak=0; for v in JWT_SECRET LITELLM_KEY_AGENT LITELLM_MASTER_KEY A2A_TOKEN SANDBOX_TOKEN ANALYST_PASSWORD APP_DB_PASSWORD; do
   [[ "$full" == *"${!v}"* ]] && leak=1; done

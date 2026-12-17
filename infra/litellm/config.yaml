@@ -19,7 +19,7 @@ model_list:
 
 litellm_settings:
   drop_params: true
-  callbacks: ["prometheus"]
+  callbacks: ["prometheus", "traceparent_hook.proxy_handler_instance"]   # traceparent -> nối vào trace agent-chat
   success_callback: ["langfuse"]   # trace riêng litellm-acompletion trên Langfuse
   failure_callback: ["langfuse"]
   require_auth_for_metrics_endpoint: false   # Prometheus scrape không có key; cổng chỉ bind 127.0.0.1

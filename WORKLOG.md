@@ -201,3 +201,9 @@ Dựng từ máy trống thành công trong 8 phút; `make test` **10/10 ba lầ
 - Chụp tự động bằng Playwright điều khiển Edge headless (đăng nhập bằng mật khẩu trong `.env`, không in ra): `submission/screenshots/grafana-dashboard.png` (17 panel, 16 có dữ liệu), `langfuse-traces.png`, `langfuse-trace-agent-chat.png` (trace case 5: 5 span TOOL + 2 GENERATION).
 - Lỗi gặp khi chụp: `langfuse-web` khởi động lại 2 lần với `JavaScript heap out of memory` khi mở trang trace -> thêm `NODE_OPTIONS=--max-old-space-size=1536`, nâng `mem_limit` 1,5 -> 2 GiB; chụp lại: 0 lần restart. Dashboard ở chế độ `kiosk` chụp ra trống (panel chưa kịp vẽ) -> bỏ `kiosk`, viewport cao 2000 px.
 - Sửa tên người làm thành "Đỗ Duy Bộ" trong README, TEAM, REPORT.
+
+### Cộng: nối trace bằng traceparent
+
+- `agent_api.py`: `ChatOpenAI(http_async_client=httpx.AsyncClient(event_hooks=...))`, hook gọi `opentelemetry.propagate.inject(request.headers)` -> mỗi request tới LiteLLM có `traceparent` của span `agent-chat`.
+- LiteLLM không tự đọc `traceparent` cho Langfuse (chỉ đọc metadata `existing_trace_id`/`parent_observation_id`) -> thêm `infra/litellm/traceparent_hook.py` (CustomLogger `async_pre_call_hook`), mount vào `/app`, khai báo trong `callbacks`. Tự kiểm: `python traceparent_hook.py` -> ok.
+- Kiểm thật: trace `agent-chat` giờ có `GENERATION:litellm:agent-api` (parent = span AGENT). `verify-cp6` thay mục "trace riêng litellm-acompletion" bằng "generation LiteLLM nằm trong trace agent-chat": 0 mục rớt.
