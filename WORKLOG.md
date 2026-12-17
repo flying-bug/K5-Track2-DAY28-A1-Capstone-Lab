@@ -212,3 +212,8 @@ Dựng từ máy trống thành công trong 8 phút; `make test` **10/10 ba lầ
 
 - `scripts/demo.sh`: đổi CRM -> chờ `/facts` đổi -> hỏi agent -> tạo yêu cầu + `/chat/resume` duyệt -> in trace Langfuse của session -> trả dữ liệu về. Ghi `evidence/demo.txt`.
 - Lần 1: bước trace chỉ lấy trace mới nhất và lấy quá sớm (thiếu GENERATION) -> chờ 10 s, lấy đủ 3 trace của session. Lần 2: đủ, Gold 5 -> 6 sau 28 s, tổng ~1 phút.
+
+### Cộng: thử tải + chaos (`make chaos`)
+
+- `tests/load_chaos.py` dùng lại hàm của `tests/acceptance.py`. Tải 12 câu/đồng thời 4, so với SQL; chaos tắt lần lượt mcp-data, qdrant, litellm rồi bật lại, đo hồi phục.
+- Lần 1: 0 rớt, nhưng khi Qdrant chết agent kể thêm quy trình không có nguồn -> thêm mục "báo rõ có sự cố". Lần 2: 0 rớt. Số đo trong REPORT mục 4.

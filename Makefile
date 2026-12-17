@@ -1,7 +1,7 @@
 SHELL := bash
 COMPOSE := docker compose
 
-.PHONY: env models up verify verify-cp1 verify-cp2 verify-cp3 verify-cp4 verify-cp5 verify-cp6 reseed test demo stop status down-volumes
+.PHONY: env models up verify verify-cp1 verify-cp2 verify-cp3 verify-cp4 verify-cp5 verify-cp6 reseed test demo chaos stop status down-volumes
 
 env:            ## sinh .env (secret ngẫu nhiên, không ghi đè giá trị cũ)
 	@bash scripts/init-env.sh
@@ -40,6 +40,10 @@ reseed:         ## nạp lại dữ liệu với seed khác: make reseed SEED=29
 
 test:           ## bộ chấp nhận 10 case (gọi /chat thật)
 	@python tests/acceptance.py
+
+chaos:          ## thử tải (LOAD_N câu, LOAD_C đồng thời) + tắt mcp-data/qdrant/litellm, đo hồi phục
+	@mkdir -p evidence
+	@python tests/load_chaos.py 2>&1 | tee evidence/cp7-load-chaos.txt; exit $${PIPESTATUS[0]}
 
 demo:           ## demo end-to-end: đổi CRM -> Gold -> hỏi -> tạo yêu cầu + duyệt -> trace (DEMO_ACC=C-xxxx tùy chọn)
 	@mkdir -p evidence

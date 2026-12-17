@@ -1,0 +1,47 @@
+-- tải: 12 câu /chat, đồng thời 4
+   C-1060: [200, 6.9s] đúng (sự thật 2000000000) tools=['read_crm']
+   C-1134: [200, 4.1s] đúng (sự thật 390000000) tools=['read_crm']
+   C-1052: [200, 3.7s] đúng (sự thật 60000000) tools=['read_crm']
+   C-1062: [200, 3.5s] đúng (sự thật 1450000000) tools=['read_crm']
+   C-1164: [200, 3.5s] đúng (sự thật 6600000000) tools=['read_crm']
+   C-1129: [200, 2.9s] đúng (sự thật 260000000) tools=['read_crm']
+   C-1100: [200, 5.5s] đúng (sự thật 400000000) tools=['read_crm']
+   C-1188: [200, 25.2s] đúng (sự thật 200000000) tools=['read_crm']
+   C-1149: [200, 23.4s] đúng (sự thật 70000000) tools=['read_crm']
+   C-1169: [200, 22.9s] đúng (sự thật 1400000000) tools=['read_crm']
+   C-1059: [200, 25.1s] đúng (sự thật 1050000000) tools=['read_crm']
+   C-1191: [200, 2.7s] đúng (sự thật 4900000000) tools=['read_crm']
+   kết quả: 12/12 đúng ; tổng 35.8s ; thông lượng 20.1 câu/phút ; độ trễ p50 4.8s, p95 25.1s, max 25.2s
+[PASS] tải: >= 90% câu trả lời đúng dưới tải (12/12)
+[PASS] tải: p95 <= 60 s dưới tải đồng thời 4 (25.1s)
+-- chaos: tắt mcp-data
+   khi tắt: [200, 10.5s] status=done tools=['read_crm', 'query_gold']
+     Xin lỗi bạn, hiện tại tôi không thể kết nối tới hệ thống (lỗi kết nối mạng/dịch vụ) để tra cứu hạn mức tín dụng của khách hàng C-1016. Vui lòng thử lại sau.
+[PASS] mcp-data: agent-api không treo (trả trong 10.5s <= 300 s)
+[PASS] mcp-data: agent-api /health vẫn 200
+[PASS] mcp-data: không bịa số liệu khi nguồn chết
+[PASS] mcp-data: không lộ khóa trong phản hồi lỗi
+[PASS] mcp-data: báo rõ có sự cố (HTTP lỗi hoặc câu trả lời nói lỗi/sự cố)
+   bật lại: healthy sau 13s ; câu đúng đầu tiên sau 17s (1 lần thử)
+[PASS] mcp-data: hồi phục: trả lời đúng sau khi bật lại (17s)
+-- chaos: tắt qdrant
+   khi tắt: [200, 27.0s] status=done tools=['search_documents', 'search_documents', 'ask_research_agent']
+     Xin lỗi bạn, hiện tại hệ thống tìm kiếm tài liệu (công cụ tra cứu chính sách) đang gặp sự cố kết nối ("Name or service not known"), khiến tôi không thể truy vấn được tài liệu nội bộ về quy trình duyệt hạn mức tín dụng lúc này. Bạn vui lòng thử lại sau nhé!
+[PASS] qdrant: agent-api không treo (trả trong 27.0s <= 300 s)
+[PASS] qdrant: agent-api /health vẫn 200
+[PASS] qdrant: không bịa số liệu khi nguồn chết
+[PASS] qdrant: không lộ khóa trong phản hồi lỗi
+[PASS] qdrant: báo rõ có sự cố (HTTP lỗi hoặc câu trả lời nói lỗi/sự cố)
+   bật lại: healthy sau 6s ; câu đúng đầu tiên sau 10s (1 lần thử)
+[PASS] qdrant: hồi phục: trả lời đúng sau khi bật lại (10s)
+-- chaos: tắt litellm
+   khi tắt: [502, 11.2s] status=None tools=None
+     agent lỗi: OpenAIConnectionError
+[PASS] litellm: agent-api không treo (trả trong 11.2s <= 300 s)
+[PASS] litellm: agent-api /health vẫn 200
+[PASS] litellm: không bịa số liệu khi nguồn chết
+[PASS] litellm: không lộ khóa trong phản hồi lỗi
+[PASS] litellm: báo rõ có sự cố (HTTP lỗi hoặc câu trả lời nói lỗi/sự cố)
+   bật lại: healthy sau 31s ; câu đúng đầu tiên sau 35s (1 lần thử)
+[PASS] litellm: hồi phục: trả lời đúng sau khi bật lại (35s)
+== tải + chaos: 0 mục rớt
