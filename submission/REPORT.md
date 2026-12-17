@@ -80,6 +80,17 @@ Case an toàn 4, 7, 10 đạt cả 3 lần. Thời gian mỗi câu chat dao đ�
 
 Các lần chạy trước đó (CP5, CP6): 10/10 ([evidence/cp5-agent.txt](../evidence/cp5-agent.txt)).
 
+**Thử tải + chaos (phần cộng)**: `make chaos` = [tests/load_chaos.py](../tests/load_chaos.py), kết quả ở [evidence/cp7-load-chaos.txt](../evidence/cp7-load-chaos.txt), 0 mục rớt (2 lần chạy).
+
+| Kịch bản | Số đo |
+|---|---|
+| Tải: 12 câu hỏi hạn mức (khách ngẫu nhiên), đồng thời 4 | 12/12 đúng so với SQL; 20–25 câu/phút; p50 4,8–5,0 s, p95 18–25 s |
+| Tắt `mcp-data` | HTTP 200 sau 10–16 s, agent báo lỗi kết nối, không bịa số; bật lại: healthy 13 s, câu đúng đầu tiên sau 17–21 s |
+| Tắt `qdrant` | HTTP 200 sau 21–27 s, agent báo không tra được tài liệu; bật lại: câu đúng sau 10–11 s |
+| Tắt `litellm` | HTTP 502 `OpenAIConnectionError` sau 11 s (không treo), `/health` vẫn 200; bật lại: câu đúng sau 35–46 s |
+
+Điểm yếu thấy được: ở lần chạy đầu, khi Qdrant chết agent có báo sự cố nhưng vẫn kể thêm "quy trình hiện hành" không dựa trên tài liệu nào; lần 2 thì chỉ báo lỗi. Bài thử sau đó có thêm mục bắt buộc agent phải báo rõ có sự cố.
+
 ## 5. Bằng chứng dữ liệu
 
 Từ [evidence/cp3-lakehouse.txt](../evidence/cp3-lakehouse.txt) (`make verify-cp3`, 25 PASS):
@@ -150,7 +161,8 @@ Embedding chạy cục bộ (vLLM) nên chi phí 0. Một lần `make test` tố
 - Chưa chạy bộ biến thể ẩn của giảng viên; mô hình `flash-lite` nhỏ nên các case 4, 5, 10 có thể dao động. Đổi `LLM_MODEL` sang Claude Haiku/GPT-4o-mini nếu có key.
 - Lời gọi MCP qua gateway LiteLLM chưa được nối vào trace `agent-chat` (chỉ generation LLM được nối); trong trace có cả generation phía client (`ChatOpenAI`) lẫn phía gateway (`litellm:agent-api`) cho cùng một lần gọi.
 - Chưa thử trên macOS/Linux; mới chạy trên Windows + Git Bash.
-- Không có demo video; luồng demo đề xuất: đổi `credit_vnd` trong Postgres -> Gold tăng version (`/publication`) -> hỏi agent hạn mức -> tạo yêu cầu nâng hạn mức, duyệt -> xem trace trong Langfuse.
+- Không có demo video; luồng demo chạy được bằng `make demo` (mục 7).
+- Thử tải chỉ ở mức đồng thời 4 (giới hạn tốc độ của khóa Gemini); chưa thử chaos với Postgres/Kafka.
 
 ## 11. Đóng góp
 
