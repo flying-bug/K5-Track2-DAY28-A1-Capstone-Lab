@@ -207,3 +207,8 @@ Dựng từ máy trống thành công trong 8 phút; `make test` **10/10 ba lầ
 - `agent_api.py`: `ChatOpenAI(http_async_client=httpx.AsyncClient(event_hooks=...))`, hook gọi `opentelemetry.propagate.inject(request.headers)` -> mỗi request tới LiteLLM có `traceparent` của span `agent-chat`.
 - LiteLLM không tự đọc `traceparent` cho Langfuse (chỉ đọc metadata `existing_trace_id`/`parent_observation_id`) -> thêm `infra/litellm/traceparent_hook.py` (CustomLogger `async_pre_call_hook`), mount vào `/app`, khai báo trong `callbacks`. Tự kiểm: `python traceparent_hook.py` -> ok.
 - Kiểm thật: trace `agent-chat` giờ có `GENERATION:litellm:agent-api` (parent = span AGENT). `verify-cp6` thay mục "trace riêng litellm-acompletion" bằng "generation LiteLLM nằm trong trace agent-chat": 0 mục rớt.
+
+### Thêm `make demo`
+
+- `scripts/demo.sh`: đổi CRM -> chờ `/facts` đổi -> hỏi agent -> tạo yêu cầu + `/chat/resume` duyệt -> in trace Langfuse của session -> trả dữ liệu về. Ghi `evidence/demo.txt`.
+- Lần 1: bước trace chỉ lấy trace mới nhất và lấy quá sớm (thiếu GENERATION) -> chờ 10 s, lấy đủ 3 trace của session. Lần 2: đủ, Gold 5 -> 6 sau 28 s, tổng ~1 phút.

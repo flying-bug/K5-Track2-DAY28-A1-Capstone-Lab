@@ -16,6 +16,7 @@ printf 'LLM_API_KEY=<key của bạn>\nLLM_MODEL=gemini/gemini-3.5-flash-lite\n'
 make up        # sinh .env (secret ngẫu nhiên), tải mô hình embedding, build image, dựng 22 service, chờ sẵn sàng, tạo virtual key LiteLLM
 make test      # 10 case chấp nhận gọi POST /chat thật (~8–12 phút)
 make verify    # tự kiểm CP1..CP6, ghi evidence/
+make demo      # demo end-to-end ~1 phút: đổi CRM -> Gold tăng version -> hỏi -> tạo yêu cầu + duyệt -> trace
 ```
 
 `LLM_MODEL` theo cú pháp LiteLLM, đổi nhà cung cấp tùy ý (vd `openrouter/anthropic/claude-haiku-4.5`, `anthropic/claude-haiku-4-5`, `openai/gpt-4o-mini`). Khóa chỉ nằm trong `.llm.env` (gitignored), chỉ LiteLLM đọc.
